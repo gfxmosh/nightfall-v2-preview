@@ -24,7 +24,6 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - uses: actions/configure-pages@v5
       - run: npm ci
       - name: Build for Nightfall-Staging
         run: |
