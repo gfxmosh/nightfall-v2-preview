@@ -1,0 +1,48 @@
+name: Nightfall V2 Preview
+on:
+  push:
+    branches: [develop-v2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightfall-v2-preview-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.name == 'nightfall-v2-preview' && github.ref == 'refs/heads/develop-v2'
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/configure-pages@v5
+      - run: npm ci
+      - name: Build for Nightfall-Staging
+        run: |
+          test "$VITE_SUPABASE_URL" = "https://hwxreqhgoyigehsgqtzt.supabase.co"
+          npm run build -- --mode staging --base=/nightfall-v2-preview/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
